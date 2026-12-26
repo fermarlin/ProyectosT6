@@ -9,7 +9,7 @@
                     "name": "Movement",
                     "type": "Value",
                     "id": "9f058766-ac77-42b7-b5eb-3dc311690ef4",
-                    "expectedControlType": "Axis",
+                    "expectedControlType": "Vector2",
                     "processors": "Normalize(min=-1,max=1)",
                     "interactions": "",
                     "initialStateCheck": true
@@ -55,9 +55,9 @@
                     "isPartOfComposite": false
                 },
                 {
-                    "name": "1D Axis",
-                    "id": "6f790f7c-684b-43d9-aefc-f8de9ef515ba",
-                    "path": "1DAxis",
+                    "name": "2D Vector",
+                    "id": "32d11b68-1a80-4d66-a505-a29d8c524bc2",
+                    "path": "2DVector",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
@@ -66,8 +66,30 @@
                     "isPartOfComposite": false
                 },
                 {
-                    "name": "Negative",
-                    "id": "63abf3fe-0202-499a-a320-fd8de614889f",
+                    "name": "up",
+                    "id": "f90486d5-352d-455f-8643-25513ed1a24a",
+                    "path": "<Keyboard>/w",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Movement",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "down",
+                    "id": "fdabe026-98f8-4545-a3fb-0f5815bd32fe",
+                    "path": "<Keyboard>/s",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Movement",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "left",
+                    "id": "970da31a-94ee-4c95-bd2f-25caf2e08cdf",
                     "path": "<Keyboard>/a",
                     "interactions": "",
                     "processors": "",
@@ -77,42 +99,9 @@
                     "isPartOfComposite": true
                 },
                 {
-                    "name": "Positive",
-                    "id": "1f039cae-4ac8-4d40-a5bd-dae48328c112",
+                    "name": "right",
+                    "id": "6bd78d66-fa8a-4b4e-98a4-d1d33a1d61c4",
                     "path": "<Keyboard>/d",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "Movement",
-                    "isComposite": false,
-                    "isPartOfComposite": true
-                },
-                {
-                    "name": "1D Axis",
-                    "id": "2d789f96-6167-4aea-a827-6a475d4877fe",
-                    "path": "1DAxis",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "Movement",
-                    "isComposite": true,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "negative",
-                    "id": "a5f199d4-b217-4190-bd27-ab2567c6f76c",
-                    "path": "<Keyboard>/leftArrow",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "Movement",
-                    "isComposite": false,
-                    "isPartOfComposite": true
-                },
-                {
-                    "name": "positive",
-                    "id": "3cc1f9b2-fd9b-419f-a31b-326f40965f86",
-                    "path": "<Keyboard>/rightArrow",
                     "interactions": "",
                     "processors": "",
                     "groups": "",

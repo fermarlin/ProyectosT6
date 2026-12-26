@@ -27,7 +27,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.26362228, y: 0.26362228, z: 0.26362228}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6706775783312885256}
@@ -125,7 +125,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.1, y: 0.1, z: 0.1}
+  m_LocalScale: {x: 0.026362231, y: 0.026362231, z: 0.026362231}
   m_ConstrainProportionsScale: 1
   m_Children: []
   m_Father: {fileID: 6706775783312885256}
@@ -211,7 +211,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.26362228, y: 0.26362228, z: 0.26362228}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6706775783312885256}
@@ -1491,8 +1491,8 @@ ParticleSystem:
       maxColor: {r: 1, g: 1, b: 1, a: 1}
       maxGradient:
         serializedVersion: 2
-        key0: {r: 0, g: 1, b: 0.9720595, a: 1}
-        key1: {r: 0, g: 0.2208755, b: 1, a: 1}
+        key0: {r: 1, g: 0.7189845, b: 0, a: 1}
+        key1: {r: 1, g: 0.16001588, b: 0, a: 1}
         key2: {r: 0, g: 0, b: 0, a: 0}
         key3: {r: 0, g: 0, b: 0, a: 0}
         key4: {r: 0, g: 0, b: 0, a: 0}
@@ -5067,7 +5067,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8e7ed8d97e5d24149981697aca917203, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  speed: 5
+  speed: 10
   lifeTime: 2
   healthMod: -1
   objetiveTag: Enemy
@@ -5092,7 +5092,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.3, y: 0.3, z: 0.3}
+  m_Size: {x: 0.1, y: 0.1, z: 0.1}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!54 &838750860205094949
 Rigidbody:
@@ -5149,7 +5149,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.26362228, y: 0.26362228, z: 0.26362228}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6706775783312885256}
@@ -6429,8 +6429,8 @@ ParticleSystem:
       maxColor: {r: 1, g: 1, b: 1, a: 1}
       maxGradient:
         serializedVersion: 2
-        key0: {r: 0, g: 0.6713879, b: 1, a: 0.6901961}
-        key1: {r: 0, g: 0.34442812, b: 0.5019608, a: 0.2430796}
+        key0: {r: 1, g: 0.4109319, b: 0, a: 0.6901961}
+        key1: {r: 1, g: 0.4109319, b: 0, a: 0.2430796}
         key2: {r: 0.6320754, g: 0, b: 0, a: 0}
         key3: {r: 0, g: 0, b: 0, a: 0}
         key4: {r: 0, g: 0, b: 0, a: 0}
@@ -6446,7 +6446,7 @@ ParticleSystem:
         ctime6: 0
         ctime7: 0
         atime0: 0
-        atime1: 14071
+        atime1: 56090
         atime2: 65535
         atime3: 0
         atime4: 0
@@ -9982,7 +9982,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0.7071068, y: 0, z: 0, w: 0.7071068}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.26362228, y: 0.26362228, z: 0.26362228}
   m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 7829604574906865163}
@@ -11322,7 +11322,7 @@ ParticleSystem:
       maxColor: {r: 1, g: 1, b: 1, a: 1}
       maxGradient:
         serializedVersion: 2
-        key0: {r: 0, g: 1, b: 0.8576009, a: 1}
+        key0: {r: 1, g: 0.123194635, b: 0, a: 1}
         key1: {r: 1, g: 1, b: 1, a: 0}
         key2: {r: 0, g: 0, b: 0, a: 0}
         key3: {r: 0, g: 0, b: 0, a: 0}
@@ -16213,9 +16213,9 @@ ParticleSystem:
       maxColor: {r: 1, g: 1, b: 1, a: 1}
       maxGradient:
         serializedVersion: 2
-        key0: {r: 0, g: 1, b: 0.9233861, a: 0}
-        key1: {r: 0, g: 0.89604855, b: 1, a: 1}
-        key2: {r: 0, g: 0.779325, b: 1, a: 0}
+        key0: {r: 1, g: 0.0104367575, b: 0, a: 0}
+        key1: {r: 1, g: 0.42698693, b: 0, a: 1}
+        key2: {r: 1, g: 0.63763845, b: 0, a: 0}
         key3: {r: 0, g: 0, b: 0, a: 0}
         key4: {r: 0, g: 0, b: 0, a: 0}
         key5: {r: 0, g: 0, b: 0, a: 0}
@@ -21113,7 +21113,7 @@ ParticleSystem:
       maxColor: {r: 1, g: 1, b: 1, a: 1}
       maxGradient:
         serializedVersion: 2
-        key0: {r: 0, g: 0.7308228, b: 1, a: 1}
+        key0: {r: 1, g: 0.019191489, b: 0, a: 1}
         key1: {r: 0, g: 0.3955245, b: 1, a: 0}
         key2: {r: 0, g: 0, b: 0, a: 0}
         key3: {r: 0, g: 0, b: 0, a: 0}
