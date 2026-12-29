@@ -22,8 +22,6 @@ public class SpaceshipMovement : MonoBehaviour
     void Start()
     {
         cam = Camera.main;
-        if (cam == null)
-            Debug.LogWarning("SpaceshipMovement: no se encontro una camara con el tag MainCamera.");
     }
 
     void OnEnable()
@@ -55,7 +53,7 @@ public class SpaceshipMovement : MonoBehaviour
             transform.position = ClampToScreen(pos, transform.position);
 
             // Esto es una indicacion visual de la nave para que se vea que esta moviendose a un lado u otro
-            float targetZRotation = moveInput.x * -30f; 
+            float targetZRotation = moveInput.x * -50f; 
             Quaternion targetRotation = Quaternion.Euler(0f, 0f, targetZRotation);
             transform.rotation = Quaternion.Lerp(transform.rotation, targetRotation, Time.deltaTime * 5f);
         }
@@ -81,8 +79,7 @@ public class SpaceshipMovement : MonoBehaviour
         if (x == viewport.x && y == viewport.y)
             return position;
 
-        // Proyectamos el punto limitado de la pantalla sobre el plano XZ
-        // de la nave para mantener exactamente su altura en Y.
+
         Ray ray = cam.ViewportPointToRay(new Vector3(x, y, 0f));
         Plane movementPlane = new Plane(Vector3.up, position);
 
@@ -97,15 +94,13 @@ public class SpaceshipMovement : MonoBehaviour
             return corrected;
         }
 
-        // Si el rayo no corta el plano de movimiento, mantenemos la
-        // ultima posicion para impedir que la nave salga de la pantalla.
+
         return previousPosition;
     }
 
     private void OnMovementPerformed(InputAction.CallbackContext context)
     {
-        // Lee los dos ejes de Movement (Vector2). Mantiene el comportamiento
-        // original de velocidad completa, sin acelerar en diagonal.
+
         Vector2 input = context.ReadValue<Vector2>();
         moveInput = new Vector2(
             input.x == 0f ? 0f : Mathf.Sign(input.x),
@@ -116,7 +111,6 @@ public class SpaceshipMovement : MonoBehaviour
 
     private void OnMovementCanceled(InputAction.CallbackContext context)
     {
-        // Al soltar el input, para el movimiento
         moveInput = Vector2.zero;
     }
 }

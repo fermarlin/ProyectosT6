@@ -15,6 +15,8 @@ public class TextBoxManager : MonoBehaviour
     [SerializeField]
     private AudioClip DialUp;           // Sonido previo antes del mensaje
 
+    [SerializeField, Min(0.1f)] private float textOnlyDuration = 3f;
+
     private Animator textBoxAnimator;   // Animator del cuadro de texto, para abrir o cerrar el panel
 
     private void Awake(){
@@ -29,7 +31,7 @@ public class TextBoxManager : MonoBehaviour
     public IEnumerator ChangeTextCoroutine(string text, AudioClip audioText)
     {
         // Cancela cualquier audio en curso para que el mensaje suene limpio
-        SoundManager.instance.AudioCancel();
+        if (SoundManager.instance != null) SoundManager.instance.AudioCancel();
 
         // Pone el texto y lo muestra
         txtBox.text = text;
@@ -38,15 +40,19 @@ public class TextBoxManager : MonoBehaviour
         // Reproduce el DialUp si esta y espera un poco
         if (DialUp != null)
         {
-            SoundManager.instance.PlayAudioClipDefaultPitch(DialUp);
+            if (SoundManager.instance != null) SoundManager.instance.PlayAudioClipDefaultPitch(DialUp);
             yield return new WaitForSeconds(0.5f);
         }
 
         // Reproduce el audio del mensaje y espera a que termine
         if (audioText != null)
         {
-            SoundManager.instance.PlayAudioClipDefaultPitch(audioText);
+            if (SoundManager.instance != null) SoundManager.instance.PlayAudioClipDefaultPitch(audioText);
             yield return new WaitForSeconds(audioText.length);
+        }
+        else
+        {
+            yield return new WaitForSeconds(textOnlyDuration);
         }
 
         // Oculta el cuadro de texto

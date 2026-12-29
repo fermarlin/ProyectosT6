@@ -6,128 +6,181 @@ using UnityEngine.InputSystem;
 public class GameOrchestrator : MonoBehaviour
 {
     [Header("Game State")]
-    // Gestiona el nivel, mensajes del robot y instaciar el boss principalmente
-    public bool gamePaused = false;                     // Con este bool gestiono la pausa en todo el juego
-    public static GameOrchestrator instance;            // Con esto puedo acceder al GameOrchestrator sin tener que asignarlo por el inspector ni tener que buscarlo por tags ni nada, como solo va a haber uno no hay problema
-    public float resetTime = 5f;                        // Segundos de espera para cambiar el juego
+    public bool gamePaused = false;
+    public static GameOrchestrator instance;
+    public float resetTime = 5f;
 
-    //Esta estructura la uso para mandarle al TextBoxManager lo que quiero que diga en cada momento
     [System.Serializable]
     public struct TextPremade
     {
-        public string textPremade;                      // Texto para el TextBoxManager
-        public AudioClip audioC;                        // Audio asociado al texto
+        [TextArea(2, 5)] public string textPremade;
+        public AudioClip audioC;
     }
 
-    [SerializeField] private Animator cameraAnimator;  // Animator de la camara, asi puedo moverla mientras el jugador juega, en una cinematica generalmente
+    [SerializeField] private Animator cameraAnimator;
 
     [Header("Texts")]
-    [SerializeField] private TextPremade[] initTexts;               // Mensajes cuando empieza la mision
-    [SerializeField] private TextPremade[] shieldUpText;            // Mensajes cuando consigues el escudo
-    [SerializeField] private TextPremade[] shieldDownText;          // Mensajes cuando pierdes el escudo
-    [SerializeField] private TextPremade[] megaLaserActiveText;     // Mensajes cuando el megalaser esta listo
-    [SerializeField] private TextPremade[] doubleWeaponActiveText;  // Mensajes para cuando el player consigue la mejora de doble disparo
-    [SerializeField] private TextPremade[] bossText;                // Mensajes cuando el jefe spawnea
-    [SerializeField] private TextPremade[] deadPlayerText;          // Mensajes cuando el jugador muere
-    [SerializeField] private TextPremade[] missionCompleteText;     // Mensajes para cuando el jugador muere
-    [SerializeField] private Animator pauseAnimator;                 // Animator de la pantalla de pausa, para activarlo o no cuando toque
+    [SerializeField] private TextPremade[] initTexts;
+    [SerializeField] private TextPremade[] shieldUpText;
+    [SerializeField] private TextPremade[] shieldDownText;
+    [SerializeField] private TextPremade[] megaLaserActiveText;
+    [SerializeField] private TextPremade[] doubleWeaponActiveText;
+    [SerializeField] private TextPremade[] bossText;
+    [SerializeField] private TextPremade[] deadPlayerText;
+    [SerializeField] private TextPremade[] missionCompleteText;
+    [SerializeField] private Animator pauseAnimator;
 
-    [Header("Boss")]
-    [SerializeField] private float survivalTime = 0;   // Segundos antes de que el jefe spawnee
-    [SerializeField] private GameObject bossprefab;    // Prefab del jefe final
-    [SerializeField] private GameObject enemies;       // El padre de los spawneers y por consiguiente los enemigos, asi cuando llegue el boss los puedo ocultar y que no molesten en la batalla
+    [Header("Nuevo sistema de niveles")]
+    [SerializeField] private LevelDirector levelDirector;
 
+    [Header("Boss - sistema antiguo (fallback)")]
+    [SerializeField] private float survivalTime = 0;
+    [SerializeField] private GameObject bossprefab;
+    [SerializeField] private GameObject enemies;
 
-    private bool cinematic = false;                    // Este bool es como el de pausa, pero es una pausa que va por encima de lo que pueda hacer el jugador, asi puedo pausar el juego y aunque el player intente abusar del menu de pausa no pasara nada
-    private bool hasGotAnyBarrier = false;             // Para no abrumar al jugador cada vez que consigue un escudo, que este la primera vez y ya
-    private bool hasGotDoubleWeapon = false;           // Lo mismo que el bool de la barrera, para que solo suene la primera vez, ademas que es una mejora que el jugador no pierde a menos que muera
-    private Coroutine textCoroutine;                   // Aqui guardo la corutina para poder cortarlo en cualquier momento si hay un nuevo mensaje
-    private SpaceshipInput controls;                   // El input system del jugador
-    private bool playerIsDead = false;                 // Para que si el jugador esta muerto por ejemplo que no spawnee el boss
+    private bool cinematic;
+    private bool hasGotAnyBarrier;
+    private bool hasGotDoubleWeapon;
+    private Coroutine textCoroutine;
+    private SpaceshipInput controls;
+    private bool playerIsDead;
+    private bool missionCompleted;
+    private bool bossSpawned;
+    private bool useLevelDirector;
+    private LifeSystem bossLife;
 
-    void Awake()
+    private LevelData CurrentLevel => useLevelDirector && levelDirector != null
+        ? levelDirector.Data : null;
+
+    private void Awake()
     {
-        // Inicializa el game orchestrator para que pueda acceder donde quiera y creo los controles para despues asignarle la pausa
-        if (instance == null) instance = this;
+        // Cada escena jugable tiene su propio GameOrchestrator.
+        // No conservar la referencia de la escena anterior al recargar.
+        instance = this;
+        gamePaused = false;
+        cinematic = false;
+        Time.timeScale = 1f;
         controls = new SpaceshipInput();
+
+        if (levelDirector == null)
+            levelDirector = GetComponent<LevelDirector>();
+
+        useLevelDirector = levelDirector != null && levelDirector.HasLevel;
+
+        if (useLevelDirector)
+            DisableLegacyGenerators();
     }
 
-    void OnEnable()
+    private void DisableLegacyGenerators()
     {
-        // Activo los controles y asigno la funcion de pausa
-        controls.Spaceship.Enable();
+        if (enemies == null) return;
+
+        EnemyGenerator[] legacyGenerators =
+            enemies.GetComponentsInChildren<EnemyGenerator>(true);
+
+        foreach (EnemyGenerator generator in legacyGenerators)
+            generator.enabled = false;
+    }
+
+    private void OnEnable()
+    {
         controls.Spaceship.Pause.performed += OnPausePerformed;
+        controls.Spaceship.Pause.Enable();
     }
 
-    void OnDisable()
+    private void OnDisable()
     {
-        // Esto deshabilita los controles, para que no se quede nada colgando
-        controls.Spaceship.Disable();
+        if (controls == null) return;
+        controls.Spaceship.Pause.performed -= OnPausePerformed;
+        controls.Spaceship.Pause.Disable();
     }
 
-    void Start()
+    private void OnDestroy()
     {
-        // Mensaje inicial y que empiece a contar el tiempo hasta que spawnee el boss
-        ShowRandom(initTexts);
-        StartCoroutine(LevelTimer());
+        if (bossLife != null)
+            bossLife.OnHealthChanged -= BossDead;
+        if (controls != null)
+            controls.Dispose();
+        if (instance == this)
+            instance = null;
     }
 
-    void ShowRandom(TextPremade[] pool)
+    private void Start()
     {
-        // Esta funcion permite usar un texto random de entre los posibles del array que tiene cada uno de ellos
-        if (pool == null || pool.Length == 0) return; // Si no hay ningun valor que salga, para que no haya problemas
-        if (textCoroutine != null) StopCoroutine(textCoroutine); //Para el audio que hubiera
-        var i = Random.Range(0, pool.Length); //Elige un valor entre los posibles
-        textCoroutine = StartCoroutine(TextBoxManager.instance.ChangeTextCoroutine(pool[i].textPremade, pool[i].audioC)); //Llama a la funcion de Textboxmanager que se encarga de esto
+
+        if (levelDirector == null)
+            levelDirector = GetComponent<LevelDirector>();
+
+        useLevelDirector = levelDirector != null && levelDirector.HasLevel;
+
+        if (levelDirector != null && levelDirector.Data != null && !useLevelDirector)
+        {
+            return;
+        }
+
+        LevelData level = CurrentLevel;
+
+        if (useLevelDirector)
+        {
+            DisableLegacyGenerators();
+            levelDirector.BeginLevel(this);
+            ShowRandom(level != null && level.overrideMissionTexts ? level.introTexts : initTexts);
+        }
+        else
+        {
+            ShowRandom(initTexts);
+            StartCoroutine(LevelTimer());
+        }
+    }
+
+    private void ShowRandom(TextPremade[] pool)
+    {
+        if (pool == null || pool.Length == 0) return;
+        int i = Random.Range(0, pool.Length);
+        ShowLevelMessage(pool[i].textPremade, pool[i].audioC);
+    }
+
+    public void ShowLevelMessage(string text, AudioClip audio = null)
+    {
+        if (TextBoxManager.instance == null ||
+            (string.IsNullOrEmpty(text) && audio == null))
+            return;
+
+        if (textCoroutine != null) StopCoroutine(textCoroutine);
+        textCoroutine = StartCoroutine(TextBoxManager.instance.ChangeTextCoroutine(text, audio));
     }
 
     public void CinematicPause(bool value)
     {
-        // Esta funcion pausa el juego como he comentado antes, por encima del pausa normal
         cinematic = value;
         PauseGame(value);
     }
 
     public void PauseGame(bool value)
     {
-        // Pone/quita pausa. Si hay una cinematica se fuerza la pausa
-        if(cinematic){
-            gamePaused = true;
-        }else gamePaused = value;
-        
-        // El Animator de pausa solo se activa si no esta pausado por una cinematica
-        bool activePauseMenu = false;
-
-        if(!cinematic&&value){
-            activePauseMenu= true;
-        }
-
-        pauseAnimator.SetBool("GamePause", activePauseMenu);
+        gamePaused = cinematic || value;
+        if (pauseAnimator != null)
+            pauseAnimator.SetBool("GamePause", !cinematic && value);
     }
 
     public void Barrier(bool up)
     {
-        // Un callback para cuando el jugador coge una mejora que le da la barrera
         if (up && !hasGotAnyBarrier)
         {
             ShowRandom(shieldUpText);
             hasGotAnyBarrier = true;
         }
         else if (!up)
-        {
             ShowRandom(shieldDownText);
-        }
     }
 
     public void MegaLaserRecharged()
     {
-        // Aviso cuando el megalaser esta listo
         ShowRandom(megaLaserActiveText);
     }
 
     public void DoubleWeapon()
     {
-        // Aviso cuando consigues el doble canon
         if (hasGotDoubleWeapon) return;
         ShowRandom(doubleWeaponActiveText);
         hasGotDoubleWeapon = true;
@@ -135,39 +188,108 @@ public class GameOrchestrator : MonoBehaviour
 
     public void PlayerDead()
     {
-        // Esta funcion gestiona cuando el jugador ha muerto, pone la bandera llama a resetear la escena y pone un mensaje en pantalla para mientras respawnea el jugador
+        if (playerIsDead || missionCompleted) return;
+
         playerIsDead = true;
-        StartCoroutine(ResetScene());
+        if (useLevelDirector)
+            levelDirector.StopLevel(false);
+
         ShowRandom(deadPlayerText);
+        StartCoroutine(ResetScene());
     }
 
-    void BossDead(float currentHealth, float maxHealth)
+    public void SpawnLevelBoss(GameObject prefab, Transform spawnPoint = null)
     {
-        // Callback de vida del jefe, cuando le hacemos dano se llama a esta funcion y si su vida llega a 0 se le dice a la camara que haga la animacion de boss derrotado, pongo el texto en pantalla y reseteo al menu
-        if (currentHealth > 0) return;
-        cameraAnimator.SetBool("BossDead", true);
-        ShowRandom(missionCompleteText);
-        StartCoroutine(ResetToMainMenu());
+        if (playerIsDead || missionCompleted || bossSpawned) return;
+        if (prefab == null)
+        {
+            CompleteLevel(false);
+            return;
+        }
+
+        if (prefab.GetComponentInChildren<LifeSystem>(true) == null)
+        {
+            return;
+        }
+
+        bossSpawned = true;
+        LevelData level = CurrentLevel;
+        ShowRandom(level != null && level.overrideMissionTexts ? level.bossTexts : bossText);
+
+        GameObject boss = spawnPoint != null
+            ? Instantiate(prefab, spawnPoint.position, spawnPoint.rotation)
+            : Instantiate(prefab);
+
+        bossLife = boss.GetComponentInChildren<LifeSystem>(true);
+        bossLife.OnHealthChanged += BossDead;
+
+        if (cameraAnimator != null)
+            cameraAnimator.SetBool("Boss", true);
+    }
+
+    private void BossDead(float currentHealth, float maxHealth)
+    {
+        if (currentHealth > 0 || playerIsDead || missionCompleted) return;
+        if (bossLife != null)
+            bossLife.OnHealthChanged -= BossDead;
+
+        CompleteLevel(true);
+    }
+
+    public void CompleteLevel(bool defeatedBoss)
+    {
+        if (playerIsDead || missionCompleted) return;
+        missionCompleted = true;
+
+        LevelData level = CurrentLevel;
+        if (useLevelDirector)
+            levelDirector.StopLevel(level != null && level.clearEnemiesOnCompletion);
+
+        if (defeatedBoss && cameraAnimator != null)
+            cameraAnimator.SetBool("BossDead", true);
+
+        ShowRandom(level != null && level.overrideMissionTexts
+            ? level.completionTexts : missionCompleteText);
+
+        int nextIndex = level != null ? level.nextSceneBuildIndex : 0;
+        StartCoroutine(LoadSceneAfterDelay(nextIndex));
+    }
+
+    private IEnumerator LoadSceneAfterDelay(int buildIndex)
+    {
+        yield return new WaitForSeconds(Mathf.Max(0f, resetTime));
+        LoadSceneSafely(buildIndex);
     }
 
     public IEnumerator ResetScene()
     {
-        // Reinicia la escena actual despues de esperar el tiempo que le pongamos por el inspector, le pregunto al motor en que escena estamos y llamo el reset a esta escena
         int index = SceneManager.GetActiveScene().buildIndex;
         yield return PausableWait(resetTime);
-        LoadManager.instance.LoadScene(index);
+        LoadSceneSafely(index);
     }
 
     public IEnumerator ResetToMainMenu()
     {
-        // Lo mismo que ResetScene solo que esta va al menu principal
-        yield return new WaitForSeconds(resetTime);
-        LoadManager.instance.LoadScene(0);
+        yield return new WaitForSeconds(Mathf.Max(0f, resetTime));
+        LoadSceneSafely(0);
+    }
+
+    private void LoadSceneSafely(int index)
+    {
+        if (index < 0 || index >= SceneManager.sceneCountInBuildSettings)
+        {
+            return;
+        }
+
+
+        if (LoadManager.instance != null)
+            LoadManager.instance.LoadScene(index);
+        else
+            SceneManager.LoadScene(index);
     }
 
     public IEnumerator PausableWait(float seconds)
     {
-        // Esta funcion es clave, me permite pausar el juego sin poner el Time.deltaTime a 0, y es muy simple, si el juego esta pausado no se suma el tiempo que esta pasando (Time.deltaTime)
         float timepassed = 0f;
         while (timepassed < seconds)
         {
@@ -178,21 +300,16 @@ public class GameOrchestrator : MonoBehaviour
 
     public IEnumerator LevelTimer()
     {
-        // Esta funcion gestiona cuando se spawneea el boss
-        yield return PausableWait(survivalTime); // Espero el tiempo que hayamos establecido en el inspector
-        if (playerIsDead) yield break;            // Si el jugador ha muerto, no se genera el jefe
+        // Compatibilidad con las escenas antiguas sin LevelData.
+        yield return PausableWait(survivalTime);
+        if (playerIsDead || missionCompleted) yield break;
 
-        enemies.SetActive(false);                 // Oculta el grupo de enemigos
-        ShowRandom(bossText);                     // Texto para cuando el jefe spawneea
-
-        var bossSpawned = Instantiate(bossprefab);                             // Instancia el jefe
-        bossSpawned.GetComponent<LifeSystem>().OnHealthChanged += BossDead;    // Suscribo el evento de cambio de vida a la funcion que esta mas arriba de cuando el boss muere
-        cameraAnimator.SetBool("Boss", true);                                  // Activa animacion de la camara del jefe
+        if (enemies != null) enemies.SetActive(false);
+        SpawnLevelBoss(bossprefab);
     }
 
-    void OnPausePerformed(InputAction.CallbackContext context)
+    private void OnPausePerformed(InputAction.CallbackContext context)
     {
-        // Esto es para que cuando pulsemos escape o el boton de pausa del mando pause/despause el juego
         PauseGame(!gamePaused);
     }
 }

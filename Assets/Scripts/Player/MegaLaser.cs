@@ -27,6 +27,8 @@ public class MegaLaser : MonoBehaviour
     private float megaLaserCharge = 0f;                     // Progreso de carga
     private float maxHeight;                                // Altura de la barra
     private SpaceshipInput controls;                        // El input system para activar el laser
+    [SerializeField] private Transform directionalAttackOrigin;
+    private Transform attackOrigin;
     private List<LifeSystem> enemiesLifeSystems = new List<LifeSystem>(); // Enemigos dentro del area del laser
 
     void Awake()
@@ -34,6 +36,10 @@ public class MegaLaser : MonoBehaviour
         // Creo los controles y pillo la altura maxima de la barra de la UI
         controls = new SpaceshipInput();
         maxHeight = laserBarImg.rectTransform.sizeDelta.y;
+
+        SpaceshipMovement ship = GetComponentInParent<SpaceshipMovement>();
+        attackOrigin = directionalAttackOrigin != null ? directionalAttackOrigin
+            : (ship != null ? ship.transform : transform);
     }
 
     void Start()
@@ -52,11 +58,13 @@ public class MegaLaser : MonoBehaviour
     void OnDisable()
     {
         // Si quito el component que no se quede colgado el input system
+        controls.Spaceship.MegaLaser.performed -= OnMegaLaserPerformed;
         controls.Spaceship.Disable();
     }
 
     void Update(){
         // Mientras el laser esta activo, aplica DPS por segundo a todos los objetivos dentro
+        if (GameOrchestrator.instance != null && GameOrchestrator.instance.gamePaused) return;
         if(megaLaserActive&&enemiesLifeSystems.Count>0){
             for (int i = enemiesLifeSystems.Count - 1; i >= 0; i--)
             {
@@ -67,8 +75,8 @@ public class MegaLaser : MonoBehaviour
                     continue;
                 }
 
-                // Dano continuo
-                enemiesLifeSystems[i].ChangeHealth((megalaserDPS * Time.deltaTime));
+                enemiesLifeSystems[i].ReceiveAttack(megalaserDPS * Time.deltaTime,
+                    attackOrigin.position, -transform.forward);
             }
         }
     }
@@ -149,17 +157,30 @@ public class MegaLaser : MonoBehaviour
         return megaLaserActive;
     }
 
+    private LifeSystem GetLaserTarget(Collider other)
+    {
+        if (string.IsNullOrEmpty(objetiveTag)) return null;
+        LifeSystem target = other.GetComponentInParent<LifeSystem>();
+        if (target == null || target.IsPlayer || target.CompareTag("Player")) return null;
+        return other.CompareTag(objetiveTag) || target.CompareTag(objetiveTag)
+            ? target : null;
+    }
+
     void OnTriggerEnter(Collider other)
     {
         // Si entra un objetivo se anade a la lista para aplicar DPS
-        if (other.gameObject.CompareTag(objetiveTag))
-        {
-            enemiesLifeSystems.Add(other.GetComponent<LifeSystem>());
-        }
+        LifeSystem target = GetLaserTarget(other);
+        if (target != null)
+            enemiesLifeSystems.Add(target);
 
         // Si entra una bala se destruye, esto es para que el jugador no se coma balas que no ve siquiera
-        if (other.gameObject.CompareTag(bulletTag)){
-            Destroy(other.gameObject);
+        if (!string.IsNullOrEmpty(bulletTag) && other.gameObject.CompareTag(bulletTag))
+        {
+            Proyectile projectile = other.GetComponentInParent<Proyectile>();
+            if (projectile != null)
+                projectile.Despawn();
+            else
+                Destroy(other.gameObject); // Compatibilidad con otros tipos de bala.
         }
 
     }
@@ -167,9 +188,8 @@ public class MegaLaser : MonoBehaviour
     void OnTriggerExit(Collider other)
     {
         // Al salir un objetivo valido, se elimina de la lista para no seguir aplicando dano
-        if (other.gameObject.CompareTag(objetiveTag))
-        {
-            enemiesLifeSystems.Remove(other.GetComponent<LifeSystem>());
-        }
+        LifeSystem target = GetLaserTarget(other);
+        if (target != null)
+            enemiesLifeSystems.Remove(target);
     }
 }

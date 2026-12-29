@@ -111,7 +111,7 @@ public class FirstBossLogic : MonoBehaviour
         while (isRunning)
         {
             if (shootAudio != null) SoundManager.instance.PlayAudioClip(shootAudio);
-            Instantiate(bulletPre, muzzle.position, muzzle.rotation);
+            ProjectileManager.Spawn(bulletPre, muzzle.position, muzzle.rotation);
             yield return GameOrchestrator.instance.PausableWait(fireRate);
         }
     }
