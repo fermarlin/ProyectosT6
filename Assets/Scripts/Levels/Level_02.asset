@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd807e332bae1264c8fa33490ddf0161, type: 3}
+  m_Name: Level_02
+  m_EditorClassIdentifier: 
+  levelName: Level 02
+  duration: 20
+  waves:
+  - waveName: Level 02_1
+    enemyPrefab: {fileID: 5799237216987469893, guid: 1fb4db22a507a094eba0378aec0ea87f, type: 3}
+    startTime: 0
+    endTime: 10
+    spawnInterval: 1
+    pattern: 3
+    enemiesPerSpawn: 2
+    formationWidth: 0
+    maxEnemiesAlive: 6
+    maxTotalEnemies: 0
+  - waveName: Level 02_2
+    enemyPrefab: {fileID: 4349840986684919445, guid: 20f38af3968b9bf43938914cab5870af, type: 3}
+    startTime: 8
+    endTime: 20
+    spawnInterval: 0.5
+    pattern: 4
+    enemiesPerSpawn: 1
+    formationWidth: 0
+    maxEnemiesAlive: 10
+    maxTotalEnemies: 0
+  overrideMissionTexts: 0
+  introTexts:
+  - textPremade: Nigger
+    audioC: {fileID: 0}
+  timedMessages: []
+  bossTexts: []
+  completionTexts: []
+  bossPrefab: {fileID: 0}
+  clearEnemiesOnBoss: 1
+  clearEnemiesOnCompletion: 1
+  nextSceneBuildIndex: 1

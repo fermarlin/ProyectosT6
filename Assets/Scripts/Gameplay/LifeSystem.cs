@@ -34,17 +34,47 @@ public class LifeSystem : MonoBehaviour
     private bool activeBarrier = false;             // Si el escudo esta activa o no
     private float currentbarrierHealth = 0;         // La vida actual del escudo
     private float currentHealth;                    // Vida actual de la nave
+    private KamikazeEnemy directionalEnemy;
+    public bool IsDead => isDead;
+    public bool IsPlayer => isPlayer;
+    public bool UsesDirectionalArmor => directionalEnemy != null && directionalEnemy.isActiveAndEnabled;
+
     private bool isDead = false;                    // Esto es para que si disparo con el doble disparo la nave no muera dos veces y spawnee mas power up de la cuenta guardo esta flag
 
-    public event System.Action<float, float> OnHealthChanged; // (current, max) para UI u otros sistemas
+    public event System.Action<float, float> OnHealthChanged;
 
 
     private void Awake(){
         // Inicializa la vida al maximo al instanciar
         currentHealth = maxHealth;
+        directionalEnemy = GetComponent<KamikazeEnemy>();
+    }
+
+    // Ataques que conocen el lado desde el que llegan. Los enemigos normales
+    // conservan exactamente su modificacion de vida habitual.
+    public bool ReceiveAttack(float value, Vector3 impactPosition, Vector3 fallbackSourceDirection)
+    {
+        if (isDead) return false;
+
+        if (value < 0f && UsesDirectionalArmor)
+            return directionalEnemy.ReceiveDirectionalHit(impactPosition, fallbackSourceDirection);
+
+        ChangeHealth(value);
+        return true;
+    }
+
+    // Muerte inmediata para enemigos que explotan. No consume un escudo.
+    public void ForceDeath()
+    {
+        if (isDead) return;
+        activeBarrier = false;
+        currentbarrierHealth = 0;
+        ChangeHealth(-Mathf.Max(1f, currentHealth));
     }
 
     public void ChangeHealth(float value){
+        if (isDead) return;
+
         // Modifica la vida (positiva cura, negativa hace dano). Si hay escudo activa y el dano es negativo primero se consume la escudo antes de afectar a la vida.
 
         if(activeBarrier&&value<0){
@@ -89,17 +119,13 @@ public class LifeSystem : MonoBehaviour
             // Logica de drop si el Random.value (0..1), si es mayor que dropProb dropea un paquete
             bool randomPackGen = Random.value > dropProb;
             
-            if (randomPackGen&&poweUpPrefab.Length>0)
+            if (randomPackGen && poweUpPrefab != null && poweUpPrefab.Length > 0)
             {
                 // Elige un power-up aleatorio y lo instancia en la posicion del objeto
                 int randomPowerUp = Random.Range(0, poweUpPrefab.Length);
-                Instantiate(poweUpPrefab[randomPowerUp], transform.position, transform.rotation);
+                Instantiate(poweUpPrefab[randomPowerUp], transform.position, Quaternion.identity);
             }
-            if(deathParticle!=null){
-                // Separa el sistema de particulas para que no se destruya con el objeto y lo reproduce 
-                deathParticle.transform.parent=null;
-                deathParticle.Play();
-            }
+            PlayDeathEffect();
             // Destruye el objeto despues de todo
             Destroy(gameObject);
         }
@@ -109,6 +135,48 @@ public class LifeSystem : MonoBehaviour
             shipAnimator.SetTrigger("Damage");
         }
 
+    }
+
+    private void PlayDeathEffect()
+    {
+        if (deathParticle == null) return;
+
+        if (deathParticle.transform == transform)
+        {
+            return;
+        }
+
+        bool attached = deathParticle.transform.IsChildOf(transform);
+        Vector3 position = directionalEnemy != null
+            ? directionalEnemy.ExplosionPosition
+            : (attached ? deathParticle.transform.position : transform.position);
+        Quaternion rotation = attached ? deathParticle.transform.rotation : transform.rotation;
+        Vector3 scale = deathParticle.transform.lossyScale;
+
+
+        ParticleSystem effect = attached
+            ? deathParticle
+            : Instantiate(deathParticle, position, rotation);
+
+        effect.transform.SetParent(null, true);
+        effect.transform.SetPositionAndRotation(position, rotation);
+
+        // El manager reproduce desde el inicio y limpia el efecto al terminar.
+        if (ProjectileManager.PlayStandaloneImpact(effect, position, rotation, scale))
+            return;
+
+        // Compatibilidad si una escena antigua no tiene ProjectileManager.
+        foreach (ParticleSystem particle in effect.GetComponentsInChildren<ParticleSystem>(true))
+        {
+            ParticleSystem.MainModule main = particle.main;
+            main.loop = false;
+            main.stopAction = ParticleSystemStopAction.None;
+        }
+        effect.gameObject.SetActive(true);
+        effect.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        ParticleSystem.MainModule rootMain = effect.main;
+        rootMain.stopAction = ParticleSystemStopAction.Destroy;
+        effect.Play(true);
     }
 
     public void AddBarrier(){
